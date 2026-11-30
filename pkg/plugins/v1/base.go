@@ -41,7 +41,7 @@ import (
 //
 //	func (p *MyPlugin) HandleRequest(ctx context.Context, req *mcpdpluginsv1.HTTPRequest) (*mcpdpluginsv1.HTTPResponse, error) {
 //	    // Custom logic here.
-//	    return &mcpdpluginsv1.HTTPResponse{Continue: true}, nil
+//	    return mcpdpluginsv1.PassThrough(), nil
 //	}
 type BasePlugin struct {
 	UnimplementedPluginServer
@@ -77,22 +77,12 @@ func (b *BasePlugin) CheckReady(ctx context.Context, _ *emptypb.Empty) (*emptypb
 	return &emptypb.Empty{}, nil
 }
 
-// HandleRequest passes through the request unchanged with continue=true.
-func (b *BasePlugin) HandleRequest(ctx context.Context, req *HTTPRequest) (*HTTPResponse, error) {
-	return &HTTPResponse{
-		Continue:   true,
-		StatusCode: 0,
-		Headers:    req.Headers,
-		Body:       req.Body,
-	}, nil
+// HandleRequest continues the pipeline without modifying the request.
+func (b *BasePlugin) HandleRequest(ctx context.Context, _ *HTTPRequest) (*HTTPResponse, error) {
+	return PassThrough(), nil
 }
 
-// HandleResponse passes through the response unchanged with continue=true.
-func (b *BasePlugin) HandleResponse(ctx context.Context, resp *HTTPResponse) (*HTTPResponse, error) {
-	return &HTTPResponse{
-		Continue:   true,
-		StatusCode: resp.StatusCode,
-		Headers:    resp.Headers,
-		Body:       resp.Body,
-	}, nil
+// HandleResponse continues the pipeline without modifying the response.
+func (b *BasePlugin) HandleResponse(ctx context.Context, _ *HTTPResponse) (*HTTPResponse, error) {
+	return PassThrough(), nil
 }
