@@ -55,6 +55,11 @@ lint:
 	@echo "Running linter..."
 	golangci-lint run --fix -v
 
+.PHONY: test
+test:
+	@echo "Running tests..."
+	go test ./...
+
 .PHONY: help
 help:
 	@echo "Available targets:"
@@ -63,5 +68,6 @@ help:
 	@echo "  generate             - Generate Go code from downloaded protos"
 	@echo "  clean                - Remove generated files and temp directories"
 	@echo "  lint                 - Run golangci-lint with auto-fix"
+	@echo "  test                 - Run tests"
 	@echo "  update-proto-version - Show current proto version"
 	@echo "  help                 - Show this help message"
