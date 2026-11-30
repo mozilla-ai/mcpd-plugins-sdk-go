@@ -59,12 +59,7 @@ func (p *MyPlugin) GetCapabilities(ctx context.Context, _ *emptypb.Empty) (*mcpd
 func (p *MyPlugin) HandleRequest(ctx context.Context, req *mcpdpluginsv1.HTTPRequest) (*mcpdpluginsv1.HTTPResponse, error) {
 	// Custom request processing logic here.
 
-	return &mcpdpluginsv1.HTTPResponse{
-		Continue:   true,
-		StatusCode: 0,
-		Headers:    req.Headers,
-		Body:       req.Body,
-	}, nil
+	return mcpdpluginsv1.PassThrough(), nil
 }
 
 func main() {
@@ -136,20 +131,11 @@ func (p *MyPlugin) Stop(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, 
 }
 
 func (p *MyPlugin) HandleRequest(ctx context.Context, req *mcpdpluginsv1.HTTPRequest) (*mcpdpluginsv1.HTTPResponse, error) {
-	return &mcpdpluginsv1.HTTPResponse{
-		Continue:   true,
-		Headers:    req.Headers,
-		Body:       req.Body,
-	}, nil
+	return mcpdpluginsv1.PassThrough(), nil
 }
 
 func (p *MyPlugin) HandleResponse(ctx context.Context, resp *mcpdpluginsv1.HTTPResponse) (*mcpdpluginsv1.HTTPResponse, error) {
-	return &mcpdpluginsv1.HTTPResponse{
-		Continue:   true,
-		StatusCode: resp.StatusCode,
-		Headers:    resp.Headers,
-		Body:       resp.Body,
-	}, nil
+	return mcpdpluginsv1.PassThrough(), nil
 }
 
 func main() {
@@ -180,6 +166,45 @@ func main() {
 	}
 }
 ```
+
+## Building a Response
+
+`HTTPResponse` is the return type for both flows, and which of its fields the host reads depends on `Continue` and on the flow you are in. Build one with a constructor rather than with a struct literal: each constructor takes only the fields its role makes live, copies what you give it, and puts header names into canonical form.
+
+| Constructor | Meaning | What the host reads |
+|---|---|---|
+| `PassThrough()` | Continue, change nothing | `continue` only |
+| `EditRequest(RequestEdit{...})` | Continue, change the request | `request_change` |
+| `EditResponse(ResponseEdit{...})` | Continue, change the response | `response_change` |
+| `ShortCircuit(Reply{...})` | End the exchange and send this reply | `status_code`, `headers`, `header_values`, `body` |
+
+A field outside its role is discarded, so setting `Headers` on a response that continues the pipeline has no effect.
+
+`EditRequest` is live on the request flow and `EditResponse` on the response flow. A host discards an edit returned on the other flow, so `EditResponse` returned from `HandleRequest` changes nothing and reports nothing.
+
+A host owns message framing and its own protocol headers, so it drops a reserved header a plugin sets, such as `Content-Length` or `Transfer-Encoding`. This holds for `ShortCircuit` as well as for an edit. Each host defines its own reserved set, so this SDK does not reject those names.
+
+`ShortCircuit` stops the pipeline. On the request flow that means the response flow does not run, so `HandleResponse` is not called for that exchange.
+
+```go
+// Add a header to the request, then let it through.
+return mcpdpluginsv1.EditRequest(mcpdpluginsv1.RequestEdit{
+	SetHeaders: map[string][]string{"X-Request-Id": {id}},
+})
+```
+
+```go
+// Reject the request without calling the handler.
+return mcpdpluginsv1.ShortCircuit(mcpdpluginsv1.Reply{
+	StatusCode: http.StatusTooManyRequests,
+	Headers:    map[string][]string{"Retry-After": {"30"}},
+	Body:       []byte("rate limit exceeded"),
+})
+```
+
+Every constructor returns an error for a header name or value HTTP does not allow, and for a name that holds no values, because the host reads an entry with none as no header at all. `ShortCircuit` also returns an error for a status code outside 200 to 599, because a host that receives one sends 500 instead. On an edit, a nil `Body` leaves the body unchanged and an empty non-nil `Body` clears it.
+
+**NOTE:** `EditRequest` and `EditResponse` need a host that reads the `request_change` and `response_change` fields, which proto v0.1.1 added. A host that reads only the deprecated `modified_request` field discards both, and this SDK does not write that field. Nothing in the contract reports whether a change applied either, so check your host before you rely on one taking effect.
 
 ## Import Path
 
@@ -215,6 +240,7 @@ mcpd-plugins-sdk-go/
         └── v1/
             ├── base.go            # BasePlugin helper.
             ├── constants.go       # Flow constant aliases.
+            ├── response.go        # Response constructors.
             ├── server.go          # Serve() helper.
             ├── plugin.pb.go       # Generated protobuf types.
             └── plugin_grpc.pb.go  # Generated gRPC service.
