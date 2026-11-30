@@ -197,7 +197,7 @@ The SDK follows the versioning of [mcpd-proto](https://github.com/mozilla-ai/mcp
 - **Release Version**: Proto repo tags like `v0.0.1`, `v0.0.2`, etc.
 - **SDK Version**: This repo's tags track SDK releases and may differ from proto versions
 
-Current proto version: **v0.1.0**
+Current proto version: **v0.1.2**
 
 ## Repository Structure
 

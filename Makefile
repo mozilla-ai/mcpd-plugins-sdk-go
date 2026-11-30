@@ -1,5 +1,5 @@
 # Proto version to use from mozilla-ai/mcpd-proto repository.
-PROTO_VERSION := v0.1.0
+PROTO_VERSION := v0.1.2
 
 # Base URL for downloading proto files from GitHub.
 PROTO_BASE_URL := https://raw.githubusercontent.com/mozilla-ai/mcpd-proto/$(PROTO_VERSION)
