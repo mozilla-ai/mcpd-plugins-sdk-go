@@ -1,0 +1,25 @@
+name: Proto
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pin:
+    name: Proto Version Pin Agrees
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # This job runs no git command after the checkout, so it needs no stored token.
+          persist-credentials: false
+
+      - name: Check the proto version pin
+        run: make check-pin
