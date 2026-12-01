@@ -272,14 +272,23 @@ go mod tidy
 
 **Update to a new proto version:**
 1. Edit `PROTO_VERSION` in the Makefile (e.g., `v0.0.2`)
-2. Run `make clean all`
-3. Run `go mod tidy`
-4. Commit the updated generated files
+2. Edit `Current proto version` in the Proto Versioning section to the same tag
+3. Run `make clean all`
+4. Run `go mod tidy`
+5. Run `make check-pin` to confirm the two declarations agree
+6. Commit the updated generated files
 
 **Run linter:**
 ```bash
 make lint
 ```
+
+**Check the proto version pin:**
+```bash
+make check-pin
+```
+
+The Makefile and this README each declare the proto version, so the check fails when they disagree. CI runs it on every pull request.
 
 **Clean generated files:**
 ```bash

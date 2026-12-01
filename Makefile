@@ -81,7 +81,9 @@ clean:
 update-proto-version:
 	@printf 'Current proto version: %s\n' \
 		"$$(printf '%s' "$$PROTO_VERSION" | tr -c '[:print:]' '?')"
-	@echo "To update, modify PROTO_VERSION in this Makefile, then run 'make clean all'"
+	@echo "To update, set PROTO_VERSION in this Makefile and 'Current proto version' in"
+	@echo "README.md to the same tag, then run 'make clean all'."
+	@echo "Run 'make check-pin' to confirm the two agree."
 
 .PHONY: lint
 lint:
