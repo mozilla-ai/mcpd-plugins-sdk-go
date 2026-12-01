@@ -1,6 +1,11 @@
 # Proto version to use from mozilla-ai/mcpd-proto repository.
 PROTO_VERSION := v0.1.2
 
+# Exported so a recipe can read this value from the environment.
+# Make expands a variable into the recipe text before the shell parses it, so a value holding a
+# quote would otherwise break out of the shell quoting around it.
+export PROTO_VERSION
+
 # Base URL for downloading proto files from GitHub.
 PROTO_BASE_URL := https://raw.githubusercontent.com/mozilla-ai/mcpd-proto/$(PROTO_VERSION)
 
@@ -60,6 +65,30 @@ test:
 	@echo "Running tests..."
 	go test ./...
 
+# The README repeats the proto version for readers, so the two declarations can drift apart.
+.PHONY: check-pin
+check-pin:
+	@echo "Checking the proto version pin..."
+	@if [ ! -r README.md ]; then \
+		echo "README.md is missing or cannot be read." >&2; \
+		exit 1; \
+	fi; \
+	readme=$$(sed -n 's/^Current proto version: \*\*\(v[0-9][0-9.]*\)\*\*$$/\1/p' README.md); \
+	if [ -z "$$readme" ]; then \
+		echo "README.md states no proto version in the form 'Current proto version: **vX.Y.Z**'." >&2; \
+		exit 1; \
+	fi; \
+	count=$$(printf '%s\n' "$$readme" | wc -l | tr -d ' '); \
+	if [ "$$count" -gt 1 ]; then \
+		printf 'README.md states the proto version %s times, so no one declaration is authoritative.\n' "$$count" >&2; \
+		exit 1; \
+	fi; \
+	if [ "$$readme" != "$$PROTO_VERSION" ]; then \
+		printf 'Proto version pin disagrees: Makefile says %s, README.md says %s.\n' "$$PROTO_VERSION" "$$readme" >&2; \
+		exit 1; \
+	fi; \
+	printf 'Proto version pin agrees: %s.\n' "$$PROTO_VERSION"
+
 .PHONY: help
 help:
 	@echo "Available targets:"
@@ -69,5 +98,6 @@ help:
 	@echo "  clean                - Remove generated files and temp directories"
 	@echo "  lint                 - Run golangci-lint with auto-fix"
 	@echo "  test                 - Run tests"
+	@echo "  check-pin            - Check the proto version pin agrees in the Makefile and README"
 	@echo "  update-proto-version - Show current proto version"
 	@echo "  help                 - Show this help message"
